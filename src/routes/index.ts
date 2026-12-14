@@ -8,6 +8,7 @@ import uploadRoutes from "./upload.routes";
 import adminRoutes from "./admin.routes";
 import cartRoutes from "./cart.routes";
 import paymentRoutes from "./payment.routes";
+import orderRoutes from "./order.routes";
 
 const router = Router();
 
@@ -19,5 +20,6 @@ router.use("/uploads", uploadRoutes);
 router.use("/admin", adminRoutes);
 router.use("/cart", cartRoutes);
 router.use("/payments", paymentRoutes);
+router.use("/orders", orderRoutes);
 
 export default router;

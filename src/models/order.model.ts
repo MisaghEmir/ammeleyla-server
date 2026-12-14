@@ -10,10 +10,8 @@ export type OrderStatus =
   | "CANCELLED"
   | "REFUNDED";
 
-export type PaymentStatus =
-  | "PENDING"
-  | "PAID"
-  | "FAILED";
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED";
+export type PaymentMethod = "ONLINE" | "COD";
 
 export interface IOrderItem {
   product: mongoose.Types.ObjectId;
@@ -45,7 +43,7 @@ export interface IOrder extends Document {
   shipping: number;
   total: number;
   status: OrderStatus;
-  paymentMethod: "ONLINE";
+  paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paymentAuthority?: string;
   paymentRefId?: string;
@@ -125,7 +123,7 @@ const orderSchema = new Schema<IOrder>(
     },
     paymentMethod: {
       type: String,
-      enum: ["ONLINE"],
+      enum: ["ONLINE", "COD"],
       default: "ONLINE",
       required: true,
     },
