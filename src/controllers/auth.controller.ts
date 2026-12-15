@@ -110,6 +110,7 @@ export async function completeProfile(req: Request, res: Response) {
 }
 
 
+
 export async function adminLogin(req: Request, res: Response) {
   try {
     const phone =
@@ -136,8 +137,10 @@ export async function adminLogin(req: Request, res: Response) {
       ...result,
     });
   } catch (error) {
+    console.error("ADMIN LOGIN ERROR:", error);
+
     const message =
-      error instanceof Error ? error.message : "خطا در ورود";
+      error instanceof Error ? error.message : "";
 
     if (message === "حساب کاربری غیرفعال است") {
       return res.status(403).json({
@@ -153,12 +156,20 @@ export async function adminLogin(req: Request, res: Response) {
       });
     }
 
-    return res.status(401).json({
+    if (message === "شماره موبایل یا رمز عبور اشتباه است") {
+      return res.status(401).json({
+        success: false,
+        message,
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      message: "شماره موبایل یا رمز عبور اشتباه است",
+      message: "خطای داخلی هنگام ورود به پنل مدیریت",
     });
   }
 }
+
 
 
 export async function getCurrentAdmin(
