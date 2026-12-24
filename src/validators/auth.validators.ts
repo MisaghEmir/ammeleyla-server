@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const sendCodeSchema = z.object({
@@ -24,7 +25,7 @@ export const completeProfileSchema = z.object({
     .string()
     .trim()
     .min(2, "نام حداقل باید ۲ کاراکتر باشد")
-    .max(100),
+    .max(100, "نام نمی‌تواند بیشتر از ۱۰۰ کاراکتر باشد"),
 
   email: z
     .string()

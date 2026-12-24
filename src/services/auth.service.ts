@@ -1,6 +1,10 @@
 
 import User from "../models/user.model";
-import { generateToken } from "../utils/jwt";
+import {
+  generateToken,
+  generateRegistrationToken,
+  verifyRegistrationToken,
+} from "../utils/jwt";
 import { normalizeIranPhone } from "../utils/phone";
 import { createOtp, verifyOtp } from "./otp.service";
 import bcrypt from "bcrypt";
@@ -17,6 +21,7 @@ function getValidPhone(phone: string): string {
   return normalizedPhone;
 }
 
+// Send OTP to customer
 export async function sendLoginCode(phone: string) {
   const normalizedPhone = getValidPhone(phone);
 
@@ -24,10 +29,11 @@ export async function sendLoginCode(phone: string) {
 
   return {
     success: true,
-    message: "کد تأیید ساخته شد. برای تست، ترمینال سرور را بررسی کنید.",
+    message: "کد تأیید به شماره موبایل شما ارسال شد.",
   };
 }
 
+// Verify OTP and identify existing or new user
 export async function verifyLoginCode(phone: string, code: string) {
   const normalizedPhone = getValidPhone(phone);
 
@@ -39,10 +45,15 @@ export async function verifyLoginCode(phone: string, code: string) {
 
   const user = await User.findOne({ phone: normalizedPhone });
 
+  // New user: issue a short-lived registration token
   if (!user) {
+    const verificationToken =
+      generateRegistrationToken(normalizedPhone);
+
     return {
       isNewUser: true,
       token: null,
+      verificationToken,
       user: null,
     };
   }
@@ -51,6 +62,7 @@ export async function verifyLoginCode(phone: string, code: string) {
     throw new Error("حساب کاربری غیرفعال است");
   }
 
+  // Existing user: issue normal login token
   const token = generateToken({
     userId: user._id.toString(),
     role: user.role,
@@ -59,29 +71,66 @@ export async function verifyLoginCode(phone: string, code: string) {
   return {
     isNewUser: false,
     token,
+    verificationToken: null,
     user,
   };
 }
 
+// Complete registration using the OTP verification token
 export async function createUserProfile(
-  phone: string,
+  verificationToken: string,
   name: string,
   email?: string,
 ) {
-  const normalizedPhone = getValidPhone(phone);
+  if (!verificationToken) {
+    throw new Error("تأیید شماره موبایل الزامی است.");
+  }
+
+  const normalizedName = name?.trim();
+
+  if (!normalizedName || normalizedName.length < 2) {
+    throw new Error("نام باید حداقل ۲ کاراکتر باشد.");
+  }
+
+  if (normalizedName.length > 100) {
+    throw new Error("نام نمی‌تواند بیشتر از ۱۰۰ کاراکتر باشد.");
+  }
+
+  // Verify token signature, purpose and expiration
+  let registrationPayload;
+
+  try {
+    registrationPayload = verifyRegistrationToken(
+      verificationToken,
+    );
+  } catch {
+    throw new Error(
+      "تأیید ثبت‌نام منقضی شده است. لطفاً دوباره کد پیامک دریافت کنید.",
+    );
+  }
+
+  const normalizedPhone = getValidPhone(
+    registrationPayload.phone,
+  );
+
+  const normalizedEmail = email?.trim().toLowerCase();
+
+  if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error("آدرس ایمیل معتبر نیست.");
+  }
 
   const existingUser = await User.findOne({
     phone: normalizedPhone,
   });
 
   if (existingUser) {
-    throw new Error("این شماره قبلاً ثبت شده است");
+    throw new Error("این شماره قبلاً ثبت شده است.");
   }
 
   const user = await User.create({
-    name: name.trim(),
+    name: normalizedName,
     phone: normalizedPhone,
-    email: email?.trim() || undefined,
+    email: normalizedEmail || undefined,
     role: "USER",
     isActive: true,
   });
@@ -97,8 +146,11 @@ export async function createUserProfile(
   };
 }
 
-// ورود ادمین با شماره موبایل و رمز عبور
-export async function adminLogin(phone: string, password: string) {
+// Admin login with phone and password
+export async function adminLogin(
+  phone: string,
+  password: string,
+) {
   const normalizedPhone = getValidPhone(phone);
 
   const user = await User.findOne({
@@ -127,7 +179,7 @@ export async function adminLogin(phone: string, password: string) {
 
   const passwordIsValid = await bcrypt.compare(
     password,
-    user.password
+    user.password,
   );
 
   console.log("PASSWORD MATCH:", passwordIsValid);

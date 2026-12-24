@@ -7,12 +7,14 @@ import {
   completeProfile,
   adminLogin,
   getCurrentAdmin,
+  updateCurrentProfile,
 } from "../controllers/auth.controller";
 
 import {
   authMiddleware,
   type AuthRequest,
 } from "../middlewares/auth.middleware";
+
 import { adminMiddleware } from "../middlewares/admin.middleware";
 import { otpRateLimiter } from "../middlewares/rate-limit.middleware";
 import User from "../models/user.model";
@@ -24,7 +26,7 @@ router.post("/verify-code", otpRateLimiter, verifyCode);
 router.post("/complete-profile", completeProfile);
 router.post("/admin-login", otpRateLimiter, adminLogin);
 
-// پروفایل کاربر عادی و ادمین
+// دریافت پروفایل کاربر
 router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
   try {
     if (!req.user) {
@@ -63,6 +65,9 @@ router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
     });
   }
 });
+
+// ویرایش پروفایل کاربر
+router.patch("/me", authMiddleware, updateCurrentProfile);
 
 // مسیر مخصوص پروفایل ادمین
 router.get(
