@@ -44,7 +44,8 @@ const allowedOrigins = [
   "http://127.0.0.1:3000",
   "http://127.0.0.1:3001",
   "https://ammeleyla-admin.vercel.app",
-
+  "https://ameleila.ir",
+  "https://www.ameleila.ir",
 ]
   .filter((value): value is string => Boolean(value))
   .flatMap((value) => value.split(","))
